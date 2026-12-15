@@ -4,7 +4,6 @@ import discord
 from discord.ext import tasks
 from dotenv import load_dotenv
 
-
 load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN", "")
 CHANNEL_ID = int(os.getenv("CHANNEL_ID", "0"))
