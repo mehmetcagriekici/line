@@ -1,0 +1,15 @@
+from ollama import AsyncClient, ChatResponse
+
+ollama_client = AsyncClient(timeout=120)
+
+
+async def llm_response(model: str, system_text: str, user_text: str) -> str:
+    response: ChatResponse = await ollama_client.chat(
+        model=model,
+        messages=[
+            {"role": "system", "content": system_text},
+            {"role": "user", "content": user_text},
+        ],
+        keep_alive="30m",
+    )
+    return response.message.content or ""

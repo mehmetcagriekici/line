@@ -1,15 +1,19 @@
 import os
 
 import discord
+import ollama
 from aiohttp import web
 from discord.ext import tasks
 from dotenv import load_dotenv
 
 from bot.inbox import BOT_KEY, CHANNEL_KEY, commit_handler
+from bot.llm import llm_response
+from bot.system_prompt import SYSTEM_PROMPT
 
 load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN", "")
 CHANNEL_ID = int(os.getenv("CHANNEL_ID", "0"))
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:latest")
 
 
 class LineBot(discord.Client):
@@ -47,9 +51,16 @@ async def on_ready() -> None:
 async def on_message(msg: discord.Message) -> None:
     if msg.author == client.user:
         return
-    await msg.channel.send("got it")
+    try:
+        async with msg.channel.typing():
+            llm_message = await llm_response(OLLAMA_MODEL, SYSTEM_PROMPT, msg.content)
+    except ollama.ResponseError:
+        llm_message = "local llm response failed"
+    except ConnectionError:
+        llm_message = "local llm is down"
+    await msg.channel.send(llm_message)
 
-@tasks.loop(seconds=30)
+@tasks.loop(seconds=6000)
 async def health_task() -> None:
     channel = client.get_channel(CHANNEL_ID)
     if isinstance(channel, discord.TextChannel):
