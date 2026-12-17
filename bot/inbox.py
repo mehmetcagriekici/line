@@ -1,10 +1,15 @@
 import json
+from collections import deque
+from datetime import datetime, timezone
 
 import discord
 from aiohttp import web
 
+from bot.commits import Commit
+
 BOT_KEY = web.AppKey("bot", discord.Client)
 CHANNEL_KEY = web.AppKey("channel_id", int)
+COMMIT_KEY = web.AppKey("commit_key", deque[Commit])
 
 MAX_MESSAGE_LENGTH = 1900
 
@@ -31,10 +36,10 @@ async def commit_handler(request: web.Request) -> web.Response:
         return web.Response(text="channel not ready", status=503)
 
     text = f"**{repo}**: {message}"[:MAX_MESSAGE_LENGTH]
+    commits = request.app[COMMIT_KEY]
     try:
-        # A commit message containing @everyone must not ping anyone.
         await channel.send(text, allowed_mentions=discord.AllowedMentions.none())
     except discord.HTTPException:
         return web.Response(text="failed to send to Discord", status=502)
-
+    commits.append(Commit(repo, message, datetime.now(timezone.utc)))
     return web.Response(text="ok")

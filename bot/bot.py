@@ -1,4 +1,5 @@
 import os
+from collections import deque
 
 import discord
 import ollama
@@ -6,7 +7,8 @@ from aiohttp import web
 from discord.ext import tasks
 from dotenv import load_dotenv
 
-from bot.inbox import BOT_KEY, CHANNEL_KEY, commit_handler
+from bot.commits import Commit
+from bot.inbox import BOT_KEY, CHANNEL_KEY, COMMIT_KEY, commit_handler
 from bot.llm import llm_response
 from bot.system_prompt import SYSTEM_PROMPT
 
@@ -20,11 +22,13 @@ class LineBot(discord.Client):
     def __init__(self, *, intents: discord.Intents) -> None:
         super().__init__(intents=intents)
         self._runner: web.AppRunner | None = None
+        self.recent_commits: deque[Commit] = deque(maxlen=20)
 
     async def setup_hook(self) -> None:
         app = web.Application()
         app[BOT_KEY] = self
         app[CHANNEL_KEY] = CHANNEL_ID
+        app[COMMIT_KEY] = self.recent_commits
         app.router.add_post("/commit", commit_handler)
         self._runner = web.AppRunner(app)
         await self._runner.setup()
