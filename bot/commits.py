@@ -32,8 +32,8 @@ def format_commits(commits: Iterable[Commit], now: datetime | None = None) -> st
         lines.append("No commits recorded yet.")
         return "\n".join(lines)
 
-    lines.append("Recent commits (oldest first):")
-    for commit in commits:
+    lines.append("Recent commits (newest first; the first one is the latest):")
+    for commit in reversed(commits):
         first_line = commit.message.splitlines()[0] if commit.message else ""
         age = _format_age((now - commit.time).total_seconds())
         lines.append(f"- {commit.repo}: {first_line} ({age})")
