@@ -3,7 +3,7 @@ import asyncio
 GIT_TIMEOUT_SECONDS = 10
 
 
-async def get_diff(path: str, sha: str, max_chars: int = 4000) -> str:
+async def get_diff(path: str, sha: str, max_chars: int = 2000) -> str:
     """Return the stats and patch of one commit, or "" if git fails."""
     try:
         proc = await asyncio.create_subprocess_exec(

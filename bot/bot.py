@@ -63,7 +63,10 @@ async def on_message(msg: discord.Message) -> None:
             if client.recent_commits:
                 last_commit = client.recent_commits[-1]
                 diff = await get_diff(last_commit.path, last_commit.sha)
-            system_text = SYSTEM_PROMPT + "\n\n" + format_commits(client.recent_commits)
+            # Order matters for speed: the parts that rarely change (prompt,
+            # diff) go first, so Ollama can reuse them; the commit ages and
+            # the time change every minute, so they go last.
+            system_text = SYSTEM_PROMPT
             if diff:
                 system_text += "\n\nDiff of the latest commit:\n" + diff
             else:
@@ -72,6 +75,7 @@ async def on_message(msg: discord.Message) -> None:
                     "\n\nDiff of the latest commit: not available. "
                     "You cannot see their code."
                 )
+            system_text += "\n\n" + format_commits(client.recent_commits)
             llm_message = await llm_response(OLLAMA_MODEL, system_text, msg.content)
     except ollama.ResponseError:
         llm_message = "local llm response failed"

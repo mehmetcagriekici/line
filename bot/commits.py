@@ -27,16 +27,19 @@ def _format_age(seconds: float) -> str:
 
 def format_commits(commits: Iterable[Commit], now: datetime | None = None) -> str:
     now = now or datetime.now(timezone.utc)
-    lines = [f"Current local time: {now.astimezone():%H:%M}"]
+    lines: list[str] = []
 
     commits = list(commits)
     if not commits:
         lines.append("No commits recorded yet.")
-        return "\n".join(lines)
+    else:
+        lines.append("Recent commits (newest first; the first one is the latest):")
+        for commit in reversed(commits):
+            first_line = commit.message.splitlines()[0] if commit.message else ""
+            age = _format_age((now - commit.time).total_seconds())
+            lines.append(f"- {commit.repo}: {first_line} ({age})")
 
-    lines.append("Recent commits (newest first; the first one is the latest):")
-    for commit in reversed(commits):
-        first_line = commit.message.splitlines()[0] if commit.message else ""
-        age = _format_age((now - commit.time).total_seconds())
-        lines.append(f"- {commit.repo}: {first_line} ({age})")
+    # The time goes last: it changes every minute, and Ollama can only reuse
+    # its work for the part of the prompt before the first change.
+    lines.append(f"Current local time: {now.astimezone():%H:%M}")
     return "\n".join(lines)
