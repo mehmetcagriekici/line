@@ -1,6 +1,7 @@
 from ollama import AsyncClient, ChatResponse
 
-ollama_client = AsyncClient(timeout=120)
+# A cold start of a large model on CPU, plus reading a diff, can take minutes.
+ollama_client = AsyncClient(timeout=300)
 
 
 async def llm_response(model: str, system_text: str, user_text: str) -> str:

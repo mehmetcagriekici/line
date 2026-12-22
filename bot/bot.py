@@ -2,6 +2,7 @@ import os
 from collections import deque
 
 import discord
+import httpx
 import ollama
 from aiohttp import web
 from discord.ext import tasks
@@ -76,6 +77,8 @@ async def on_message(msg: discord.Message) -> None:
         llm_message = "local llm response failed"
     except ConnectionError:
         llm_message = "local llm is down"
+    except httpx.TimeoutException:
+        llm_message = "local llm took too long to answer"
     await msg.channel.send(llm_message)
 
 @tasks.loop(seconds=6000)
