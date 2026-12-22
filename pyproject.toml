@@ -1,0 +1,3 @@
+[tool.ruff.lint]
+# Also sort imports, so plain `ruff check --fix` organizes them.
+extend-select = ["I"]
