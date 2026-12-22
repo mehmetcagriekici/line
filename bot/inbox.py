@@ -1,4 +1,5 @@
 import json
+import re
 from collections import deque
 from datetime import datetime, timezone
 
@@ -13,6 +14,9 @@ COMMIT_KEY = web.AppKey("commit_key", deque[Commit])
 
 MAX_MESSAGE_LENGTH = 1900
 
+# The SHA ends up in a git command, so accept only a full lowercase hex SHA-1.
+SHA_PATTERN = re.compile(r"[0-9a-f]{40}")
+
 
 async def commit_handler(request: web.Request) -> web.Response:
     try:
@@ -25,10 +29,16 @@ async def commit_handler(request: web.Request) -> web.Response:
 
     repo = body.get("repo")
     message = body.get("message")
+    path = body.get("path")
+    sha = body.get("sha")
     if not isinstance(repo, str) or not repo:
         return web.Response(text="'repo' is required", status=400)
     if not isinstance(message, str) or not message:
         return web.Response(text="'message' is required", status=400)
+    if not isinstance(path, str) or not path:
+        return web.Response(text="'path' is required", status=400)
+    if not isinstance(sha, str) or not SHA_PATTERN.fullmatch(sha):
+        return web.Response(text="'sha' must be a 40-character hex SHA", status=400)
 
     bot = request.app[BOT_KEY]
     channel = bot.get_channel(request.app[CHANNEL_KEY])
@@ -41,5 +51,13 @@ async def commit_handler(request: web.Request) -> web.Response:
         await channel.send(text, allowed_mentions=discord.AllowedMentions.none())
     except discord.HTTPException:
         return web.Response(text="failed to send to Discord", status=502)
-    commits.append(Commit(repo, message, datetime.now(timezone.utc)))
+    commits.append(
+        Commit(
+            repo=repo,
+            message=message,
+            time=datetime.now(timezone.utc),
+            path=path,
+            sha=sha,
+        )
+    )
     return web.Response(text="ok")

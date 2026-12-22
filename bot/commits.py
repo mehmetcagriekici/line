@@ -8,6 +8,8 @@ class Commit:
     repo: str
     message: str
     time: datetime
+    path: str
+    sha: str
 
 
 def _format_age(seconds: float) -> str:
