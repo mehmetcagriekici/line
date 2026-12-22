@@ -1,0 +1,27 @@
+#!/bin/sh
+# Global post-commit hook: tells the line bot about every commit.
+# It must never block or fail a commit, so every error is ignored.
+
+path=$(git rev-parse --show-toplevel)
+repo=$(basename "$path")
+sha=$(git rev-parse HEAD)
+message=$(git log -1 --pretty=%B)
+
+if command -v jq >/dev/null 2>&1 && command -v curl >/dev/null 2>&1; then
+    jq -n --arg repo "$repo" --arg message "$message" \
+        --arg path "$path" --arg sha "$sha" \
+        '{repo: $repo, message: $message, path: $path, sha: $sha}' \
+        | curl -s --max-time 2 -X POST \
+            -H "Content-Type: application/json" \
+            -d @- \
+            http://127.0.0.1:8765/commit >/dev/null 2>&1 || true
+fi
+
+# core.hooksPath replaces each repo's own .git/hooks, so run the repo's
+# own post-commit hook too, if it has one.
+local_hook="$(git rev-parse --git-common-dir)/hooks/post-commit"
+if [ -x "$local_hook" ]; then
+    exec "$local_hook" "$@"
+fi
+
+exit 0
