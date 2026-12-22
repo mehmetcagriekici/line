@@ -11,5 +11,8 @@ async def llm_response(model: str, system_text: str, user_text: str) -> str:
             {"role": "user", "content": user_text},
         ],
         keep_alive="30m",
+        options={
+            "num_ctx": 8192,
+        },
     )
     return response.message.content or ""
