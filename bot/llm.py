@@ -13,7 +13,9 @@ async def llm_response(model: str, system_text: str, user_text: str) -> str:
         ],
         keep_alive="30m",
         options={
-            "num_ctx": 8192,
+            # Match other local projects using the same model: Ollama reloads
+            # the model (minutes on CPU) whenever num_ctx changes.
+            "num_ctx": 16384,
         },
     )
     return response.message.content or ""
