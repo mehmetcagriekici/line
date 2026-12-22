@@ -8,6 +8,7 @@ from discord.ext import tasks
 from dotenv import load_dotenv
 
 from bot.commits import Commit, format_commits
+from bot.diffs import get_diff
 from bot.inbox import BOT_KEY, CHANNEL_KEY, COMMIT_KEY, commit_handler
 from bot.llm import llm_response
 from bot.system_prompt import SYSTEM_PROMPT
@@ -57,7 +58,19 @@ async def on_message(msg: discord.Message) -> None:
         return
     try:
         async with msg.channel.typing():
+            diff = ""
+            if client.recent_commits:
+                last_commit = client.recent_commits[-1]
+                diff = await get_diff(last_commit.path, last_commit.sha)
             system_text = SYSTEM_PROMPT + "\n\n" + format_commits(client.recent_commits)
+            if diff:
+                system_text += "\n\nDiff of the latest commit:\n" + diff
+            else:
+                # Stated explicitly: small models invent code when told nothing.
+                system_text += (
+                    "\n\nDiff of the latest commit: not available. "
+                    "You cannot see their code."
+                )
             llm_message = await llm_response(OLLAMA_MODEL, system_text, msg.content)
     except ollama.ResponseError:
         llm_message = "local llm response failed"
